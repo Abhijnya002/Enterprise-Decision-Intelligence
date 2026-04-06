@@ -91,3 +91,32 @@ run.py                       # CLI runner
 Academic / demonstration use for CIS-600. Tighten `SECRET_KEY`, `DEBUG`, and `ALLOWED_HOSTS` before any public deployment.
 
 Local proposal/interim PDFs are **not** tracked (see `.gitignore`); add them yourself if you need them in another fork.
+
+## Publish to GitHub
+
+This repo is ready to push (`main` branch, initial commit already created).
+
+### Option A — GitHub CLI (recommended)
+
+```bash
+gh auth login
+cd /path/to/Project
+gh repo create enterprise-decision-intelligence --public --source=. --remote=origin --push
+```
+
+Use another repo name if you prefer. If the repo already exists on GitHub:
+
+```bash
+gh repo create YOUR_USERNAME/enterprise-decision-intelligence --public --source=. --remote=origin --push
+```
+
+### Option B — GitHub website
+
+1. On GitHub: **New repository** → name it (e.g. `enterprise-decision-intelligence`) → **no** README / .gitignore (already in project) → Create.
+2. Then:
+
+```bash
+cd /path/to/Project
+git remote add origin https://github.com/YOUR_USERNAME/enterprise-decision-intelligence.git
+git push -u origin main
+```
