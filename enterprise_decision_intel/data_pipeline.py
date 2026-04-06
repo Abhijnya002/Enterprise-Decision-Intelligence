@@ -21,7 +21,18 @@ def load_ga4_style_csv(path: str | Path) -> pd.DataFrame:
     p = Path(path)
     df = pd.read_csv(p, parse_dates=["date"])
     df = df.sort_values("date").reset_index(drop=True)
+    df = _ensure_derived_metrics(df)
     return df
+
+
+def _ensure_derived_metrics(df: pd.DataFrame) -> pd.DataFrame:
+    """GA4 fetch scripts may omit columns The Look includes; derive when possible."""
+    out = df.copy()
+    if "aov" not in out.columns and "revenue" in out.columns and "purchases" in out.columns:
+        r = pd.to_numeric(out["revenue"], errors="coerce").fillna(0.0)
+        p = pd.to_numeric(out["purchases"], errors="coerce").replace(0.0, np.nan)
+        out["aov"] = (r / p).fillna(0.0)
+    return out
 
 
 def build_dimension_matrix(df: pd.DataFrame) -> pd.DataFrame:
