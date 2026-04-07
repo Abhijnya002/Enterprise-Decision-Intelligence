@@ -1,0 +1,29 @@
+{% extends "ui/layout.html" %}
+{% block title_page %}Charts{% endblock %}
+
+{% block page_hero %}
+<section class="border-b border-slate-200/80 bg-white/60 -mx-4 sm:-mx-6 px-4 sm:px-6 py-6 mb-2">
+  <div class="max-w-6xl mx-auto">
+    <h1 class="font-display text-2xl font-bold text-slate-900">Charts</h1>
+    <p class="text-sm text-slate-600 mt-2 max-w-3xl">Same run as the banner: KPI <strong>{{ metric_label }}</strong>, sensitivity <strong>{{ query.sensitivity }}</strong>, window <strong>{{ query.window }}d</strong>. Adjust data and detection in <a href="{% url 'settings' %}?{{ nav_qs }}" class="text-indigo-700 font-semibold underline">Settings</a>.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block page_body %}
+<div class="edi-card p-6 sm:p-7">
+  <h2 class="font-display font-bold text-slate-900">{{ metric_label }} — trend, ±1σ &amp; forecast</h2>
+  <p class="text-sm text-slate-500 mt-1 mb-4">Actuals vs rolling mean and band; green dashed = 7-day forecast; red markers = anomaly flags.</p>
+  <div class="h-72 sm:h-80"><canvas id="chartCombo"></canvas></div>
+</div>
+
+<div class="edi-card p-6 sm:p-7 border-cyan-100/80 bg-gradient-to-b from-cyan-50/30 to-white/80">
+  <h2 class="font-display font-bold text-slate-900">Unusualness (|z|)</h2>
+  <p class="text-sm text-slate-500 mt-1 mb-4">Distance from rolling mean in σ units (same window as Settings).</p>
+  <div class="h-64 sm:h-72"><canvas id="chartZ"></canvas></div>
+</div>
+{% endblock %}
+
+{% block page_scripts %}
+{% include "ui/_scripts_charts.html" %}
+{% endblock %}

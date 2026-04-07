@@ -1,0 +1,61 @@
+<script type="application/json" id="data-combo">{{ chart_combo|safe }}</script>
+<script type="application/json" id="data-z">{{ chart_z|safe }}</script>
+<script>
+(function() {
+  const combo = JSON.parse(document.getElementById('data-combo').textContent);
+  const zData = JSON.parse(document.getElementById('data-z').textContent);
+  const gridSoft = 'rgba(148, 163, 184, 0.22)';
+  const ml = "{{ metric_label|escapejs }}";
+
+  new Chart(document.getElementById('chartCombo'), {
+    type: 'line',
+    data: {
+      labels: combo.labels,
+      datasets: [
+        { label: '+1σ', data: combo.upper, borderColor: 'rgba(245,158,11,0.45)', borderWidth: 1, pointRadius: 0, tension: 0.2, spanGaps: true },
+        { label: '−1σ', data: combo.lower, borderColor: 'rgba(245,158,11,0.45)', borderWidth: 1, pointRadius: 0, tension: 0.2, spanGaps: true },
+        { label: 'Rolling mean', data: combo.rolling, borderColor: '#f59e0b', borderDash: [6, 4], tension: 0.2, pointRadius: 0, borderWidth: 2, spanGaps: true },
+        { label: ml, data: combo.values, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.06)', fill: true, tension: 0.2, pointRadius: 0, borderWidth: 2, spanGaps: true },
+        { label: '7-day forecast', data: combo.forecast, borderColor: '#10b981', borderDash: [5, 5], tension: 0.2, pointRadius: 0, borderWidth: 2, spanGaps: true },
+        { label: 'Anomaly', data: combo.anomaly_markers, borderColor: '#e11d48', backgroundColor: '#fecaca', pointRadius: 8, pointHoverRadius: 10, showLine: false },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 10 } } },
+      scales: { x: { grid: { display: false } }, y: { grid: { color: gridSoft } } }
+    }
+  });
+
+  new Chart(document.getElementById('chartZ'), {
+    type: 'line',
+    data: {
+      labels: zData.labels,
+      datasets: [{
+        label: '|z|',
+        data: zData.z,
+        borderColor: '#0891b2',
+        backgroundColor: 'rgba(8,145,178,0.11)',
+        fill: true,
+        tension: 0.25,
+        spanGaps: true,
+        borderWidth: 2,
+      },
+      {
+        label: 'Threshold (2.5)',
+        data: zData.labels.map(() => 2.5),
+        borderColor: '#f97316',
+        borderDash: [8, 4],
+        pointRadius: 0,
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: { y: { beginAtZero: true, grid: { color: gridSoft } }, x: { grid: { display: false } } }
+    }
+  });
+})();
+</script>

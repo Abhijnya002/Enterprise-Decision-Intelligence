@@ -43,6 +43,12 @@ def main() -> None:
         help="Same real CSV: lower z-threshold → more anomaly days (no injection). Evaluation scripts keep standard.",
     )
     p.add_argument("--json", action="store_true", help="Print full JSONL for all days")
+    p.add_argument(
+        "--learned-boosts",
+        type=Path,
+        default=None,
+        help="Optional JSON from scripts/fit_learned_boosts.py (key learned_boosts)",
+    )
     args = p.parse_args()
     path = Path(args.csv)
     if not path.is_file():
@@ -57,11 +63,16 @@ def main() -> None:
         )
         sys.exit(1)
     det = detection_sensitivity(args.sensitivity)
+    learned: dict[str, float] | None = None
+    if args.learned_boosts and args.learned_boosts.is_file():
+        payload = json.loads(args.learned_boosts.read_text(encoding="utf-8"))
+        learned = {k: float(v) for k, v in payload.get("learned_boosts", {}).items()}
     result = run_dataset(
         path,
         metric_col=args.metric,
         human_approved=args.approve,
         detection=det,
+        learned_boosts=learned,
     )
     if args.json:
         for row in result.rows:

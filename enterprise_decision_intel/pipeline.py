@@ -78,8 +78,9 @@ def run_dataset_from_df(
     *,
     human_approved: bool = False,
     detection: DetectionConfig | None = None,
+    learned_boosts: dict[str, float] | None = None,
 ) -> RunResult:
-    ctrl = CentralController(detection=detection)
+    ctrl = CentralController(detection=detection, learned_boosts=learned_boosts)
     out: list[dict[str, Any]] = []
     state = SharedMemory()
     for bundle in iter_replay(df, metric_col=metric_col, rolling_window=rolling_window):
@@ -99,6 +100,7 @@ def run_pipeline(
     *,
     human_approved: bool = False,
     detection: DetectionConfig | None = None,
+    learned_boosts: dict[str, float] | None = None,
 ) -> RunResult:
     """Streaming simulation entrypoint used by reports and demos."""
     return run_dataset_from_df(
@@ -107,6 +109,7 @@ def run_pipeline(
         rolling_window=rolling_window,
         human_approved=human_approved,
         detection=detection,
+        learned_boosts=learned_boosts,
     )
 
 
@@ -117,6 +120,7 @@ def run_dataset(
     *,
     human_approved: bool = False,
     detection: DetectionConfig | None = None,
+    learned_boosts: dict[str, float] | None = None,
 ) -> RunResult:
     df = load_ga4_style_csv(csv_path)
     return run_dataset_from_df(
@@ -125,6 +129,7 @@ def run_dataset(
         rolling_window=rolling_window,
         human_approved=human_approved,
         detection=detection,
+        learned_boosts=learned_boosts,
     )
 
 

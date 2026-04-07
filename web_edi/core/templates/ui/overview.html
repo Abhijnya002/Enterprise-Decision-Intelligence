@@ -1,0 +1,95 @@
+{% extends "ui/layout.html" %}
+{% block title_page %}Overview{% endblock %}
+
+{% block page_hero %}
+{% if focus_is_anomaly %}
+<section class="relative overflow-hidden border-b border-rose-400/30 bg-gradient-to-br from-rose-600 via-red-700 to-rose-950 text-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-10 sm:py-12 mb-2">
+  <div class="max-w-6xl mx-auto relative">
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <span class="inline-flex items-center gap-2 rounded-full bg-white/20 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-rose-100 ring-2 ring-white/30">Anomaly · focus day</span>
+      {% if focus_confidence is not None %}
+      <span class="text-sm text-rose-100/90">Confidence <strong class="text-white tabular-nums">{{ focus_confidence|floatformat:2 }}</strong></span>
+      {% endif %}
+    </div>
+    <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">Attention required</h1>
+    <p class="mt-3 text-rose-100 max-w-2xl">This day sits outside the rolling baseline. Open <a class="underline font-semibold" href="{% url 'insights' %}?{{ nav_qs }}">Insights</a> for attribution and actions.</p>
+  </div>
+</section>
+{% else %}
+<section class="relative overflow-hidden border-b border-indigo-200/40 bg-gradient-to-br from-slate-800 via-indigo-800 to-slate-900 text-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-10 sm:py-12 mb-2">
+  <div class="max-w-6xl mx-auto relative">
+    <div class="flex flex-wrap items-center gap-2 mb-3">
+      <span class="rounded-full bg-emerald-500/20 text-emerald-200 text-xs font-semibold px-3 py-1 ring-1 ring-emerald-400/30">Focus day · within band</span>
+      {% if n_anomalies > 0 %}
+      <span class="rounded-full bg-amber-500/20 text-amber-100 text-xs font-semibold px-3 py-1">{{ n_anomalies }} other day{{ n_anomalies|pluralize }} flagged</span>
+      {% endif %}
+    </div>
+    <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-tight">Signal overview</h1>
+    <p class="mt-3 text-slate-300 max-w-2xl">KPIs and narrative for <strong class="text-white">{{ metric_label }}</strong>. Use the top tabs for charts, evaluation metrics, and per-day insights.</p>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block page_body %}
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+  <div class="edi-card p-4 bg-gradient-to-br from-slate-50 to-white">
+    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Window total (KPI)</p>
+    <p class="font-display text-xl sm:text-2xl font-bold text-slate-900 mt-1 tabular-nums">
+      {% if kpi_is_currency %}${{ total_revenue_window|floatformat:0 }}{% else %}{{ total_revenue_window|floatformat:2 }}{% endif %}
+    </p>
+    <p class="text-[10px] text-slate-500 mt-1 truncate" title="{{ metric_label }}">{{ metric_label }}</p>
+  </div>
+  <div class="edi-card p-4 {% if n_anomalies > 0 %}border-rose-200/80 bg-rose-50/40{% endif %}">
+    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Anomalies</p>
+    <p class="font-display text-xl sm:text-2xl font-bold {% if n_anomalies > 0 %}text-rose-600{% else %}text-slate-400{% endif %} mt-1 tabular-nums">{{ n_anomalies }}</p>
+  </div>
+  <div class="edi-card p-4">
+    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Avg. confidence</p>
+    <p class="font-display text-xl sm:text-2xl font-bold text-indigo-700 mt-1 tabular-nums">{{ avg_confidence|floatformat:3 }}</p>
+  </div>
+  <div class="edi-card p-4 bg-gradient-to-br from-violet-50/80 to-white">
+    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Pipeline agents</p>
+    <p class="font-display text-xl sm:text-2xl font-bold text-slate-900 mt-1">6</p>
+  </div>
+</div>
+
+<div class="flex flex-wrap gap-3">
+  <a href="{% url 'charts' %}?{{ nav_qs }}" class="inline-flex rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2">View charts →</a>
+  <a href="{% url 'evaluation' %}?{{ nav_qs }}" class="inline-flex rounded-xl bg-white border border-slate-200 text-slate-800 text-xs font-semibold px-4 py-2 hover:border-indigo-300">Evaluation metrics →</a>
+  <a href="{% url 'download_traces' %}?{{ download_qs }}" class="inline-flex rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2">Download traces JSON</a>
+  <a href="{% url 'download_export' %}?{{ download_qs }}" class="inline-flex rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-4 py-2">Export CSV + flags</a>
+</div>
+
+{% if focus_is_anomaly %}
+<div class="rounded-2xl border border-rose-200/80 bg-rose-50/50 px-5 py-4 text-sm text-rose-950">
+  <strong>Focus day is an anomaly.</strong> Review <a href="{% url 'insights' %}?{{ nav_qs }}" class="text-indigo-700 font-semibold underline">Insights</a> for root causes and recommended actions.
+</div>
+{% elif n_anomalies > 0 %}
+<div class="rounded-2xl border border-amber-200/80 bg-amber-50/80 px-5 py-4 text-sm text-amber-950">
+  Focus day is normal, but {{ n_anomalies }} other day{{ n_anomalies|pluralize }} {% if n_anomalies == 1 %}is{% else %}are{% endif %} flagged — pick an <strong>Anomaly</strong> in the banner above.
+</div>
+{% endif %}
+
+<div class="edi-card p-6 sm:p-7">
+  <div class="flex items-start gap-3 mb-4">
+    {% if focus_is_anomaly %}
+    <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+    </span>
+    {% else %}
+    <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+    </span>
+    {% endif %}
+    <div>
+      <h2 class="font-display text-lg font-bold text-slate-900">Insight for {{ selected_day_human }}</h2>
+      <p class="text-xs text-slate-500 mt-0.5">{{ metric_label }} · rolling window {{ query.window }}d</p>
+    </div>
+  </div>
+  {{ summary_html|safe }}
+  {% if explanation %}
+  <div class="mt-4 p-4 rounded-xl {% if focus_is_anomaly %}bg-rose-50/80 border border-rose-100{% else %}bg-slate-50 border border-slate-100{% endif %} text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{{ explanation }}</div>
+  {% endif %}
+</div>
+{% endblock %}

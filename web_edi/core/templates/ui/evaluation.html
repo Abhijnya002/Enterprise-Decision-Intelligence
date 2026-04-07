@@ -1,0 +1,197 @@
+{% extends "ui/layout.html" %}
+{% block title_page %}Evaluation{% endblock %}
+
+{% block page_hero %}
+<section class="border-b border-emerald-200/60 bg-emerald-50/40 -mx-4 sm:-mx-6 px-4 sm:px-6 py-6 mb-2">
+  <div class="max-w-6xl mx-auto">
+    <h1 class="font-display text-2xl font-bold text-slate-900">Detection &amp; baselines</h1>
+    <p class="text-sm text-slate-600 mt-2 max-w-3xl">F1 / precision–recall use <strong>inject eval</strong> with seed <strong>{{ query.seed }}</strong> and sensitivity <strong>{{ query.sensitivity }}</strong>. Multi-seed rows add statistics across seeds — the comparison table is still <strong>one</strong> representative run.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block page_body %}
+<div class="flex flex-wrap gap-3">
+  <a href="{% url 'download_traces' %}?{{ download_qs }}" class="inline-flex rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2">Download traces JSON</a>
+  <a href="{% url 'download_export' %}?{{ download_qs }}" class="inline-flex rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold px-4 py-2">Export CSV + flags</a>
+</div>
+
+{% if report %}
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <div class="edi-card p-6 bg-gradient-to-br from-emerald-50/50 to-white">
+    <h2 class="font-display font-bold text-slate-900">Detection (F1)</h2>
+    {% if multi_seed_report %}
+    <p class="text-xs text-slate-600 mt-1 mb-1">Means over <strong>{{ multi_seed_report.summary.agentic_f1.n|floatformat:0 }}</strong> seeds · tooltip ± SD</p>
+    {% endif %}
+    <p class="text-xs text-slate-500 mt-1 mb-4">Inject labels · same sensitivity as banner</p>
+    <div class="h-56"><canvas id="chartF1"></canvas></div>
+  </div>
+  <div class="edi-card p-6 bg-gradient-to-br from-sky-50/50 to-white">
+    <h2 class="font-display font-bold text-slate-900">Precision &amp; recall</h2>
+    {% if multi_seed_report %}
+    <p class="text-xs text-slate-600 mt-1 mb-1">Means ± SD (tooltip)</p>
+    {% endif %}
+    {% if latency_p50 is not None %}
+    <p class="text-xs text-slate-600 mt-1 mb-2">Latency p50 ≈ <strong class="tabular-nums">{{ latency_p50|floatformat:2 }}</strong> ms/day</p>
+    {% endif %}
+    <div class="h-56"><canvas id="chartPR"></canvas></div>
+  </div>
+</div>
+{% else %}
+<div class="edi-card p-6 border-amber-200 bg-amber-50/50 text-sm text-amber-950">
+  <strong>Eval mode is Raw</strong> — inject metrics are hidden. Open <a href="{% url 'settings' %}?{{ nav_qs }}" class="font-semibold underline text-indigo-800">Settings</a>, set <strong>Eval</strong> to <strong>Inject</strong>, and apply.
+</div>
+{% endif %}
+
+{% if multi_seed_report %}
+<div id="paired-tests" class="edi-card p-6 sm:p-7 border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 to-white scroll-mt-24">
+  <h2 class="font-display font-bold text-slate-900">Paired tests (F1) — agent vs baselines</h2>
+  <p class="text-xs text-slate-500 mt-1 mb-4">{{ multi_seed_report.caveat }}</p>
+  <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+    <table class="min-w-full text-sm">
+      <thead class="bg-slate-900/[0.04] text-slate-700 font-semibold text-left">
+        <tr>
+          <th class="py-2 px-3">Comparison</th>
+          <th class="py-2 px-3 text-right">t stat</th>
+          <th class="py-2 px-3 text-right">p (paired t)</th>
+          <th class="py-2 px-3 text-right">Wilcoxon p</th>
+          <th class="py-2 px-3 text-right">Mean Δ</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for pt in multi_seed_report.paired_tests_f1 %}
+        <tr class="hover:bg-indigo-50/40">
+          <td class="py-2 px-3 font-mono text-xs">{{ pt.comparison }}</td>
+          <td class="py-2 px-3 text-right tabular-nums">{{ pt.paired_t_statistic|floatformat:4 }}</td>
+          <td class="py-2 px-3 text-right tabular-nums">{{ pt.paired_t_pvalue|floatformat:6 }}</td>
+          <td class="py-2 px-3 text-right tabular-nums">{% if pt.wilcoxon.p_value is not None %}{{ pt.wilcoxon.p_value|floatformat:6 }}{% else %}—{% endif %}</td>
+          <td class="py-2 px-3 text-right tabular-nums font-medium">{{ pt.mean_delta_agent_minus_baseline|floatformat:4 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <h3 class="font-display font-semibold text-slate-800 text-sm mt-6 mb-2">Per-seed F1</h3>
+  <div class="overflow-x-auto rounded-xl border border-slate-200/60">
+    <table class="min-w-full text-xs">
+      <thead class="bg-slate-50 text-slate-600 font-semibold">
+        <tr>
+          <th class="py-2 px-2 text-left">Seed</th>
+          <th class="py-2 px-2 text-right">Agent F1</th>
+          <th class="py-2 px-2 text-right">B1 F1</th>
+          <th class="py-2 px-2 text-right">RC top-1</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for row in multi_seed_report.per_seed %}
+        <tr>
+          <td class="py-1.5 px-2 font-mono">{{ row.seed }}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">{{ row.agent_f1|floatformat:4 }}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">{{ row.baseline_1_f1|floatformat:4 }}</td>
+          <td class="py-1.5 px-2 text-right tabular-nums">{{ row.rc_top1|floatformat:4 }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if eval_rows %}
+<div class="edi-card p-6 overflow-x-auto">
+  <h2 class="font-display font-bold text-slate-900">Full comparison table</h2>
+  {% if multi_seed_report %}
+  <p class="text-xs text-amber-900/90 mt-1 mb-2 rounded-lg bg-amber-50 border border-amber-100 px-3 py-2">Single inject run. Multi-seed stats: <a href="#paired-tests" class="text-indigo-700 font-semibold underline">paired tests above</a>.</p>
+  {% endif %}
+  <p class="text-xs text-slate-500 mt-1 mb-2">Synthetic spikes vs fixed baselines.</p>
+  <p class="text-xs text-slate-500 mb-4"><strong>Precision / recall</strong> apply only to <em>binary anomaly detection</em> (first four rows). <strong>Root-cause</strong> rows report <em>accuracy</em> (top-1 / top-3 hit rate vs injected key); <strong>decision_rank_consistency</strong> is <em>Kendall τ</em> vs impact ordering — those are not precision/recall, so those cells show —.</p>
+  <table class="min-w-full text-sm border-collapse">
+    <thead>
+      <tr class="border-b border-slate-200 text-left text-slate-600">
+        <th class="py-2 pr-4 font-semibold">System</th>
+        <th class="py-2 pr-4 font-semibold">Precision</th>
+        <th class="py-2 pr-4 font-semibold">Recall</th>
+        <th class="py-2 font-semibold">F1 / score</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 text-slate-800">
+      {% for row in eval_rows %}
+      <tr class="hover:bg-slate-50/80">
+        <td class="py-2 pr-4 font-mono text-xs">{{ row.system }}</td>
+        <td class="py-2 pr-4 tabular-nums">{% if row.precision is not None %}{{ row.precision|floatformat:4 }}{% else %}—{% endif %}</td>
+        <td class="py-2 pr-4 tabular-nums">{% if row.recall is not None %}{{ row.recall|floatformat:4 }}{% else %}—{% endif %}</td>
+        <td class="py-2 tabular-nums font-medium">{% if row.f1 is not None %}{{ row.f1|floatformat:4 }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block page_scripts %}
+{% if report %}
+<script type="application/json" id="data-f1">{{ chart_f1|safe }}</script>
+<script type="application/json" id="data-pr">{{ chart_pr|safe }}</script>
+<script>
+(function() {
+  const gridSoft = 'rgba(148, 163, 184, 0.22)';
+  const f1 = JSON.parse(document.getElementById('data-f1').textContent);
+  const pr = JSON.parse(document.getElementById('data-pr').textContent);
+  new Chart(document.getElementById('chartF1'), {
+    type: 'bar',
+    data: { labels: f1.labels, datasets: [{ label: 'F1', data: f1.values, stdevs: f1.stdevs, backgroundColor: ['#059669', '#cbd5e1', '#cbd5e1', '#cbd5e1'], borderRadius: 8 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label(ctx) {
+              const y = ctx.parsed.y;
+              const s = f1.stdevs && f1.stdevs[ctx.dataIndex];
+              let line = 'F1: ' + (y != null ? y.toFixed(4) : '');
+              if (s != null && f1.multi) line += ' ± ' + s.toFixed(4) + ' (SD)';
+              return line;
+            }
+          }
+        }
+      },
+      scales: { y: { max: 1, beginAtZero: true, grid: { color: gridSoft } }, x: { grid: { display: false } } }
+    }
+  });
+  new Chart(document.getElementById('chartPR'), {
+    type: 'bar',
+    data: {
+      labels: pr.labels,
+      datasets: pr.datasets.map((ds, i) => ({
+        label: ds.label,
+        data: ds.data,
+        stdevs: ds.stdevs,
+        backgroundColor: i === 0 ? 'rgba(79,70,229,0.85)' : 'rgba(16,185,129,0.85)',
+        borderRadius: 6,
+      }))
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        tooltip: {
+          callbacks: {
+            label(ctx) {
+              const ds = ctx.dataset;
+              const y = ctx.parsed.y;
+              const s = ds.stdevs && ds.stdevs[ctx.dataIndex];
+              let line = ds.label + ': ' + (y != null ? y.toFixed(4) : '');
+              if (s != null && pr.multi) line += ' ± ' + s.toFixed(4) + ' (SD)';
+              return line;
+            }
+          }
+        }
+      },
+      scales: { y: { max: 1, beginAtZero: true, grid: { color: gridSoft } }, x: { grid: { display: false } } }
+    }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

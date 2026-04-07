@@ -1,0 +1,92 @@
+{% extends "ui/layout.html" %}
+{% block title_page %}Insights{% endblock %}
+
+{% block page_hero %}
+<section class="border-b border-violet-200/60 bg-violet-50/50 -mx-4 sm:-mx-6 px-4 sm:px-6 py-6 mb-2">
+  <div class="max-w-6xl mx-auto">
+    <h1 class="font-display text-2xl font-bold text-slate-900">Root cause &amp; actions</h1>
+    <p class="text-sm text-slate-600 mt-2 max-w-3xl">Everything here is for the <strong>focus day</strong> selected in the banner (<strong>{{ selected_day_human }}</strong>). Same pipeline run as Overview and Charts.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block page_body %}
+<div class="edi-card p-6 sm:p-7">
+  <h2 class="font-display font-bold text-slate-900 mb-4">Root cause contribution (focus day)</h2>
+  <div class="h-56 sm:h-64 max-w-3xl"><canvas id="chartRca"></canvas></div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+  <div class="edi-card p-6 overflow-hidden {% if focus_is_anomaly and root_causes %}ring-1 ring-rose-200/50{% endif %}">
+    <h2 class="font-display font-bold text-slate-900 mb-4">Root causes</h2>
+    {% if root_causes %}
+    <div class="overflow-x-auto rounded-xl border border-slate-200/60">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-900/[0.04] text-slate-700 font-semibold text-left">
+          <tr><th class="py-3 px-3">Dimension</th><th class="py-3 px-3">Value</th><th class="py-3 px-3 text-right">Share</th></tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for r in root_causes %}
+          <tr class="hover:bg-indigo-50/40">
+            <td class="py-3 px-3 font-medium text-slate-800">{{ r.dimension }}</td>
+            <td class="py-3 px-3 text-slate-600">{{ r.value }}</td>
+            <td class="py-3 px-3 text-right font-bold text-indigo-700 tabular-nums">{{ r.contribution_pct }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-slate-500 text-sm">No attribution — pick an <strong class="text-rose-600">Anomaly</strong> day in the banner or use a metric with RCA support.</p>
+    {% endif %}
+  </div>
+  <div class="edi-card p-6 bg-gradient-to-br from-emerald-50/40 via-white to-teal-50/30 {% if focus_is_anomaly and ranked_actions %}ring-1 ring-emerald-200/60{% endif %}">
+    <h2 class="font-display font-bold text-slate-900 mb-4">Recommended actions</h2>
+    {% if ranked_actions %}
+    <ul class="space-y-2.5">
+      {% for a in ranked_actions %}
+      <li class="flex justify-between items-start gap-3 p-3.5 rounded-xl bg-white/90 border border-emerald-100/90 shadow-sm">
+        <div class="min-w-0">
+          <p class="font-semibold text-slate-900 text-sm">{{ a.label }}</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Impact / risk / cost</p>
+        </div>
+        <span class="text-sm font-bold text-emerald-700 tabular-nums shrink-0">{{ a.utility }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-slate-500 text-sm">No actions for this day.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if explanation %}
+<div class="edi-card p-6">
+  <h2 class="font-display font-bold text-slate-900 mb-3">Explanation</h2>
+  <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap p-4 rounded-xl bg-slate-50 border border-slate-100">{{ explanation }}</div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block page_scripts %}
+<script type="application/json" id="data-rca">{{ chart_rca|safe }}</script>
+<script>
+(function() {
+  const rca = JSON.parse(document.getElementById('data-rca').textContent);
+  const gridSoft = 'rgba(148, 163, 184, 0.22)';
+  new Chart(document.getElementById('chartRca'), {
+    type: 'bar',
+    data: {
+      labels: rca.labels,
+      datasets: [{ label: '%', data: rca.values, backgroundColor: '#3b82f6', borderColor: '#1d4ed8', borderWidth: 1 }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid: { color: gridSoft } }, y: { grid: { display: false } } }
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,38 @@
+<div class="edi-card-strong p-4 sm:p-5 space-y-4">
+  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+    <div>
+      <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Active analysis parameters</p>
+      <p class="text-xs text-slate-500 mt-1">One run for all tabs: charts, evaluation, and insights stay in sync.</p>
+    </div>
+    <a href="{% url 'settings' %}?{{ nav_qs }}" class="shrink-0 inline-flex items-center justify-center rounded-xl bg-slate-900 text-white text-xs font-semibold px-4 py-2 hover:bg-slate-800">Edit all settings</a>
+  </div>
+  {% if performance_note %}
+  <div class="rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-950">
+    {{ performance_note }}
+  </div>
+  {% endif %}
+  <div class="flex flex-wrap gap-2">
+    {% for label, val in filter_chips %}
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-800 shadow-sm" title="{{ label }}">
+      <span class="text-slate-400 font-medium">{{ label }}:</span>
+      <span class="font-medium text-slate-900 max-w-[14rem] sm:max-w-none truncate">{{ val }}</span>
+    </span>
+    {% endfor %}
+  </div>
+  <div class="flex flex-col sm:flex-row sm:items-end gap-3 pt-2 border-t border-slate-100">
+    <form method="get" action="{{ request.path }}" class="flex flex-wrap items-end gap-2">
+      {% for k,v in query_hidden %}
+      <input type="hidden" name="{{ k }}" value="{{ v }}"/>
+      {% endfor %}
+      <div>
+        <label class="block text-[10px] font-semibold text-violet-800 mb-1">Focus day (all pages)</label>
+        <select name="day" onchange="this.form.submit()" class="rounded-xl border border-violet-200 bg-white px-3 py-2 text-sm min-w-[12rem]">
+          {% for opt in day_options %}
+          <option value="{{ opt.i }}" {% if opt.i == pick_index %}selected{% endif %} class="{% if opt.is_anomaly %}font-semibold text-rose-700{% endif %}">{{ opt.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </form>
+    <p class="text-[11px] text-slate-400 sm:ml-auto">Effective KPI column: <strong class="text-slate-700">{{ metric_label }}</strong> · {{ n_days }} days in view</p>
+  </div>
+</div>

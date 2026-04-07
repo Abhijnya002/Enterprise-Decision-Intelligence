@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}
+{% block title %}{% block title_page %}EDI{% endblock %} · Enterprise Decision Intelligence{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+{% block extra_head_page %}{% endblock %}
+{% endblock %}
+
+{% block hero %}{% block page_hero %}{% endblock %}{% endblock %}
+
+{% block main_padding %}pt-6{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-6 animate-fade-up">
+  {% include "ui/_nav.html" %}
+  {% include "ui/_filter_bar.html" %}
+  {% block page_body %}{% endblock %}
+</div>
+{% block page_scripts %}{% endblock %}
+{% endblock %}

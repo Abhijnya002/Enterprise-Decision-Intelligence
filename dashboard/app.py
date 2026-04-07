@@ -1,4 +1,4 @@
-"""Streamlit dashboard: multi-tab EDI UI (Plotly, dark theme). Pipeline via run_pipeline only."""
+"""Streamlit UI: multi-tab EDI (Plotly). Uses run_pipeline."""
 
 from __future__ import annotations
 
@@ -780,7 +780,7 @@ def main() -> None:
 
     st.markdown(
         "<h1 style='margin-bottom:0.25rem;'>Enterprise Decision Intelligence <span style='color:#3b82f6'>(EDI)</span></h1>"
-        "<p style='color:#9ca3af;margin-top:0;'>Interactive dashboard · real pipeline outputs</p>",
+        "<p style='color:#9ca3af;margin-top:0;'>Interactive UI · real pipeline outputs</p>",
         unsafe_allow_html=True,
     )
 

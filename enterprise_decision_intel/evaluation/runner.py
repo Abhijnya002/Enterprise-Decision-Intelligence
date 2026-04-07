@@ -57,6 +57,8 @@ def run_evaluation(
     injection: InjectionResult | None = None,
     include_traces: bool = False,
     detection: DetectionConfig | None = None,
+    learned_boosts: dict[str, float] | None = None,
+    human_approved: bool = False,
 ) -> dict[str, Any]:
     """
     mode:
@@ -64,7 +66,7 @@ def run_evaluation(
       - oracle: y_true from strict rolling z (proxy; document limitation)
     detection:
       - Optional detector thresholds for the agentic run (defaults to DetectionConfig()).
-      - Pass the same config as the live dashboard pipeline so inject-eval F1 matches what you see.
+      - Pass the same config as the web UI pipeline so inject-eval F1 matches what you see.
     """
 
     cfg = DetectionConfig(rolling_window=rolling_window)
@@ -94,6 +96,8 @@ def run_evaluation(
         metric_col=metric_col,
         rolling_window=rolling_window,
         detection=detection,
+        learned_boosts=learned_boosts,
+        human_approved=human_approved,
     )
     total_ms = (time.perf_counter() - t0) * 1000.0
     traces = result.rows

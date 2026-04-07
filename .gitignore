@@ -30,6 +30,7 @@ media/
 data/*.csv
 # Ship tiny public GA4 sample so clones run the dashboard without BigQuery
 !data/ga4_public_daily.csv
+data/learned_action_boosts.json
 
 # Jupyter / coverage
 .ipynb_checkpoints/

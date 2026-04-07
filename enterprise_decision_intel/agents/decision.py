@@ -20,10 +20,12 @@ class DecisionAgent:
         actions: list[CorrectiveAction] | None = None,
         ctrl: ControllerConfig | None = None,
         utility_weights: dict[str, float] | None = None,
+        learned_boosts: dict[str, float] | None = None,
     ) -> None:
         self.actions = actions or list(DEFAULT_ACTIONS)
         self.ctrl = ctrl or ControllerConfig()
         self.weights = utility_weights or default_utility_weights()
+        self.learned_boosts = learned_boosts or {}
 
     def _utility(self, a: CorrectiveAction) -> float:
         return (
@@ -111,9 +113,11 @@ class DecisionAgent:
                 - self.weights["cost"] * (a.operational_cost / 5.0)
             )
             boost, note = self._context_boost(a.id, rcs)
+            lb = float(self.learned_boosts.get(a.id, 0.0))
             hist_note = f"historical_recovery_impact={hist_impact:.3f}"
-            merged_note = f"{note}; {hist_note}" if note else hist_note
-            scored.append((base + boost, a, base, boost, merged_note))
+            extra = f"learned_boost={lb:.4f}" if lb else ""
+            merged_note = "; ".join(x for x in (note, hist_note, extra) if x)
+            scored.append((base + boost + lb, a, base, boost, merged_note))
 
         scored.sort(key=lambda x: -x[0])
         utilities = [u for u, _, _, _, _ in scored]
@@ -124,12 +128,14 @@ class DecisionAgent:
                 marginal = True
         ranked = []
         for total, a, base, boost, note in scored:
+            lb = float(self.learned_boosts.get(a.id, 0.0))
             ranked.append(
                 {
                     **a.to_dict(),
                     "utility": round(float(total), 4),
                     "utility_base": round(float(base), 4),
                     "context_boost": round(float(boost), 4),
+                    "learned_boost": round(lb, 4),
                     "why_ranked": note or "base utility from impact / risk / cost",
                 }
             )

@@ -18,13 +18,14 @@ class CentralController:
         self,
         detection: DetectionConfig | None = None,
         ctrl: ControllerConfig | None = None,
+        learned_boosts: dict[str, float] | None = None,
     ) -> None:
         self.detection = detection or DetectionConfig()
         self.ctrl = ctrl or ControllerConfig()
         self.monitoring = MonitoringAgent(self.detection)
         self.anomaly = AnomalyDetectionAgent(self.detection)
         self.root_cause = RootCauseAgent(self.detection)
-        self.decision = DecisionAgent(ctrl=self.ctrl)
+        self.decision = DecisionAgent(ctrl=self.ctrl, learned_boosts=learned_boosts)
         self.explain = ExplanationAgent()
 
     def _dimension_anomaly_scores(

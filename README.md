@@ -1,102 +1,88 @@
-# Enterprise Decision Intelligence (Agentic AI)
+# Enterprise Decision Intelligence (EDI)
 
-Course project for **CIS-600**: a **multi-stage analytics pipeline** on **daily e-commerce-style metrics**. It monitors KPIs, flags anomalies, attributes shifts to dimension splits (e.g. region / channel), ranks **predefined** corrective actions by utility, and renders explanations—implemented as a **central controller** plus **agents** with shared state (no LLM inventing the math).
+**CIS-600** course project: daily e-commerce-style metrics → rolling baselines → anomaly detection → dimension attribution → ranked actions from a fixed playbook → explanation text. Implemented as a **central controller** plus **agents** with shared state (core math is not LLM-generated).
 
 ## What it does
 
-1. **Monitoring** — Rolling baseline and volatility on a chosen metric (e.g. revenue).
-2. **Anomaly detection** — Deviation vs baseline with a confidence score.
-3. **Root-cause style attribution** — Compares current vs baseline **per slice** when `rev_region_*` / `rev_channel_*` columns exist.
-4. **Decision ranking** — Ranks entries from a fixed **playbook** (`enterprise_decision_intel/config.py`) using impact, risk, cost, and light context from the top attribution.
-5. **Explanation** — Template text from structured outputs.
+1. **Monitoring** — Rolling mean / volatility on a chosen metric.  
+2. **Anomaly detection** — Deviation vs baseline and confidence.  
+3. **Attribution** — Current vs baseline per slice when `rev_region_*` / `rev_channel_*` (and related) columns exist.  
+4. **Ranking** — Actions from `enterprise_decision_intel/config.py` scored by impact, risk, cost, plus small context boosts.  
+5. **Explanation** — Template (optional LLM if API env vars are set).
 
 ## Data
 
-Public **BigQuery** datasets. A small **GA4 sample** (`data/ga4_public_daily.csv`, ~12KB) is included so you can run the app without fetching; other CSV exports stay gitignored.
+Sample **GA4** CSV is included; larger exports from BigQuery are gitignored—recreate with:
 
-| Script | Output (default) |
-|--------|------------------|
-| `scripts/fetch_ga4_bigquery.py` | `data/ga4_public_daily.csv` — GA4 obfuscated sample |
-| `scripts/fetch_thelook_bigquery.py` | `data/thelook_ecommerce_daily.csv` — The Look e-commerce (longer series, extra KPIs) |
-
-After fetching, CSVs are **gitignored**; recreate them locally with the commands below.
+| Script | Default output |
+|--------|----------------|
+| `scripts/fetch_ga4_bigquery.py` | `data/ga4_public_daily.csv` |
+| `scripts/fetch_thelook_bigquery.py` | `data/thelook_ecommerce_daily.csv` |
 
 ## Setup
 
 ```bash
 cd /path/to/Project
-
-# Core pipeline
-python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# Optional: BigQuery export
-pip install -r requirements_fetch.txt
-gcloud auth application-default login
-# Set quota project if required:
-# gcloud auth application-default set-quota-project YOUR_PROJECT_ID
-
-python3 scripts/fetch_ga4_bigquery.py --out data/ga4_public_daily.csv
-python3 scripts/fetch_thelook_bigquery.py --out data/thelook_ecommerce_daily.csv
 ```
 
-### Run the pipeline (CLI)
+Optional BigQuery: `pip install -r requirements_fetch.txt`, `gcloud auth application-default login`, then run the fetch scripts above.
+
+**CLI**
 
 ```bash
 python3 run.py --csv data/ga4_public_daily.csv
-python3 run.py --csv data/thelook_ecommerce_daily.csv --metric revenue --json   # full JSONL
+python3 run.py --csv data/thelook_ecommerce_daily.csv --metric revenue --json
 ```
 
-### Django dashboard
+**Web UI (Django)**
 
 ```bash
 pip install -r requirements_django.txt
-cd web_edi
-python3 manage.py runserver
+cd web_edi && python3 manage.py runserver
 ```
 
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Choose dataset and metric in the UI (paths are relative to the **project root**).
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). CSV paths in the UI are relative to the **project root** (parent of `web_edi/`).
 
-### Evaluation
+Tabs (**Overview**, **Charts**, **Evaluation**, **Insights**) share one GET query string per run; **Settings** holds dataset and detection options. Templates live under `web_edi/core/templates/ui/`.
 
-```bash
-pip install -r requirements.txt
-python3 scripts/evaluate.py --help
+| Path | URL name | Role |
+|------|----------|------|
+| `/` | `home` | Overview, KPIs, links |
+| `/charts/` | `charts` | Trend + \|z\| charts |
+| `/evaluation/` | `evaluation` | Inject eval, F1/PR, tables |
+| `/insights/` | `insights` | Root causes, actions |
+| `/settings/` | `settings` | Filters and apply |
+| `/download/traces.json` | `download_traces` | JSON traces |
+| `/download/export.csv` | `download_export` | CSV + flags |
+
+**Backend:** `core/views.py` → `core.services.build_context` (pipeline + eval). **Query parsing:** `core/query_params.py` (`parse_query_params`, `enrich_page_context`). Optional query keys include `viz_min`, `forecast`, `sev`, `multi_seed` (defaults if omitted; `multi_seed` for paired tests can be appended manually, e.g. `&multi_seed=10`).
+
+**Performance on long series:** cost scales with **number of days**; narrow dates in Settings. Env: **`EDI_MAX_ROWS`** (cap trailing rows), **`EDI_CACHE_TTL`** (seconds to cache identical requests; `0` = off). Legacy names `EDI_DASHBOARD_*` still work where noted in code.
+
+**Optional Streamlit:** `pip install -r requirements_dashboard.txt` → `streamlit run dashboard/app.py`
+
+**CLI eval:** `python3 scripts/evaluate.py --help`
+
+## Layout
+
 ```
-
-### Streamlit (optional)
-
-```bash
-pip install -r requirements_dashboard.txt
-streamlit run dashboard/app.py
-```
-
-## Project layout
-
-```
-enterprise_decision_intel/   # Core package: config, pipeline, agents, evaluation
-web_edi/                     # Django UI
-scripts/                     # BigQuery fetch + evaluate
-run.py                       # CLI runner
+enterprise_decision_intel/   # Package: config, pipeline, agents, evaluation
+web_edi/                     # Django app + templates/ui/
+scripts/                     # Fetch + evaluate
+run.py                       # CLI
 ```
 
 ## Requirements
 
-- Python **3.10+** recommended (3.9 may work with current pins).
-- **Google Cloud** application-default credentials for BigQuery fetch scripts.
+Python **3.10+** recommended. BigQuery scripts need **Google Cloud** application-default credentials.
 
-## License / course use
+## Course / deployment
 
-Academic / demonstration use for CIS-600. Tighten `SECRET_KEY`, `DEBUG`, and `ALLOWED_HOSTS` before any public deployment.
+Academic use. Before any public host: change `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`. Course PDFs are not tracked (see `.gitignore`).
 
-Local proposal/interim PDFs are **not** tracked (see `.gitignore`); add them yourself if you need them in another fork.
-
-## Publish to GitHub
-
-This repo is ready to push (`main` branch, initial commit already created).
-
-### Option A — GitHub CLI (recommended)
+## GitHub
 
 ```bash
 gh auth login
@@ -104,19 +90,4 @@ cd /path/to/Project
 gh repo create enterprise-decision-intelligence --public --source=. --remote=origin --push
 ```
 
-Use another repo name if you prefer. If the repo already exists on GitHub:
-
-```bash
-gh repo create YOUR_USERNAME/enterprise-decision-intelligence --public --source=. --remote=origin --push
-```
-
-### Option B — GitHub website
-
-1. On GitHub: **New repository** → name it (e.g. `enterprise-decision-intelligence`) → **no** README / .gitignore (already in project) → Create.
-2. Then:
-
-```bash
-cd /path/to/Project
-git remote add origin https://github.com/YOUR_USERNAME/enterprise-decision-intelligence.git
-git push -u origin main
-```
+Or create an empty repo on GitHub and `git remote add origin …` then `git push -u origin main`.
