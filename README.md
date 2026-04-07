@@ -12,7 +12,7 @@ Course project for **CIS-600**: a **multi-stage analytics pipeline** on **daily 
 
 ## Data
 
-Public **BigQuery** datasets (no synthetic CSV committed here):
+Public **BigQuery** datasets. A small **GA4 sample** (`data/ga4_public_daily.csv`, ~12KB) is included so you can run the app without fetching; other CSV exports stay gitignored.
 
 | Script | Output (default) |
 |--------|------------------|
