@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+.env
+.env.*
+!.env.example
+
+# Local course PDFs (optional — remove this line to track)
+*.pdf
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Django
+*.log
+local_settings.py
+db.sqlite3
+media/
+
+# Data exports (fetch from BigQuery; see README)
+data/*.csv
+# Ship tiny public GA4 sample so clones run the dashboard without BigQuery
+!data/ga4_public_daily.csv
+
+# Jupyter / coverage
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+.pytest_cache/
+.mypy_cache/
