@@ -1,6 +1,7 @@
 """Django settings — project root is parent of web_edi (enterprise_decision_intel on PYTHONPATH)."""
 
 from pathlib import Path
+import os
 import sys
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -10,7 +11,20 @@ if str(PROJECT_ROOT) not in sys.path:
 
 SECRET_KEY = "django-insecure-dev-only-change-for-production"
 DEBUG = True
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+
+# Hosts: local dev + Google Colab / DataLab (Host looks like
+# *.us-west1-b.c.codatalab-user-runtimes.internal — must suffix-match
+# .codatalab-user-runtimes.internal, not .c.codatalab... which fails endswith).
+# Override: DJANGO_ALLOWED_HOSTS=host1,host2  (use * for any host — dev only)
+_raw_hosts = os.environ.get("DJANGO_ALLOWED_HOSTS", "").strip()
+if _raw_hosts:
+    ALLOWED_HOSTS = [h.strip() for h in _raw_hosts.split(",") if h.strip()]
+else:
+    ALLOWED_HOSTS = [
+        "127.0.0.1",
+        "localhost",
+        ".codatalab-user-runtimes.internal",
+    ]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
