@@ -43,7 +43,7 @@ pip install -r requirements_django.txt
 cd web_edi && python3 manage.py runserver
 ```
 
-Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). CSV paths in the UI are relative to the **project root** (parent of `web_edi/`).
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/).CSV paths in the UI are relative to the **project root** (parent of `web_edi/`).
 
 Tabs (**Overview**, **Charts**, **Evaluation**, **Insights**) share one GET query string per run; **Settings** holds dataset and detection options. Templates live under `web_edi/core/templates/ui/`.
 
