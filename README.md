@@ -1,6 +1,6 @@
 # Enterprise Decision Intelligence (EDI)
 
-**CIS-600** course project: daily e-commerce-style metrics → rolling baselines → anomaly detection → dimension attribution → ranked actions from a fixed playbook → explanation text. Implemented as a **central controller** plus **agents** with shared state (core math is not LLM-generated).
+** Daily e-commerce-style metrics → rolling baselines → anomaly detection → dimension attribution → ranked actions from a fixed playbook -> explanation text. Implemented as a **central controller** plus **agents** with shared state (core math is not LLM-generated).
 
 ## What it does
 
